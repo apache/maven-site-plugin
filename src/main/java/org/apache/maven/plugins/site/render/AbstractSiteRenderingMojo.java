@@ -215,6 +215,22 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
     @Parameter
     private boolean saveProcessedContent;
 
+    /**
+     * Whether to add the menu and the menu items that contain the page being rendered to its breadcrumbs.
+     * They are added after the breadcrumbs the site descriptor declares or inherits, and a link that is already
+     * declared is not repeated. The page's own menu item is left out, because skins print the page title after
+     * the breadcrumbs.
+     * <p>
+     * A menu item matches when its <code>href</code>, relative to the site root, equals the page's output path, and
+     * only the first menu that contains the page is used. Links to other sites and links with <code>../</code>,
+     * <code>#</code> or <code>?</code> never match, so menus inherited from a parent project add nothing.
+     *
+     * @see <a href="https://maven.apache.org/doxia/doxia-sitetools/doxia-site-renderer/">Doxia Site Renderer</a>
+     * @since 3.23.0
+     */
+    @Parameter(property = "maven.site.deriveBreadcrumbsFromMenu", defaultValue = "false")
+    private boolean deriveBreadcrumbsFromMenu;
+
     protected void checkInputEncoding() {
         if (inputEncoding == null || inputEncoding.isEmpty()) {
             getLog().warn("Input file encoding has not been set, using platform encoding "
@@ -348,6 +364,8 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
         if (moduleExcludes != null) {
             context.setModuleExcludes(moduleExcludes);
         }
+
+        context.setDeriveBreadcrumbsFromMenu(deriveBreadcrumbsFromMenu);
 
         if (saveProcessedContent) {
             File processedDir = new File(generatedSiteDirectory, "processed");
