@@ -554,6 +554,17 @@ under the License.
               <filterProperties>
                 <mrm.repository.url>${mrm.repository.url}</mrm.repository.url>
               </filterProperties>
+              <!--
+                The forks resolve the default lifecycle plugins of Maven 3.9, and the default report plugin,
+                with their dependency closures from Central through mrm. Resolve the three largest once into the
+                cached repository, so install copies them into target/local-repo. Other Maven versions bind
+                other versions and resolve those as before.
+              -->
+              <extraArtifacts>
+                <extraArtifact>org.apache.maven.plugins:maven-surefire-plugin:3.5.4</extraArtifact>
+                <extraArtifact>org.apache.maven.plugins:maven-jar-plugin:3.5.0</extraArtifact>
+                <extraArtifact>org.apache.maven.plugins:maven-project-info-reports-plugin:3.9.0</extraArtifact>
+              </extraArtifacts>
               <goals>
                 <goal>clean</goal>
                 <goal>${project.groupId}:${project.artifactId}:${project.version}:site</goal>
