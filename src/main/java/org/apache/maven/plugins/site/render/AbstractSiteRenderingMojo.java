@@ -332,7 +332,12 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
                     siteTool.getSkinArtifactFromRepository(repoSession, remoteProjectRepositories, siteModel.getSkin());
 
             context = siteRenderer.createContextForSkin(
-                    skinArtifact, templateProperties, siteModel, project.getName(), locale);
+                    skinArtifact.getFile(),
+                    skinArtifact.getId(),
+                    templateProperties,
+                    siteModel,
+                    project.getName(),
+                    locale);
         } catch (SiteToolException e) {
             throw new MojoExecutionException("Failed to retrieve skin artifact from repository", e);
         } catch (RendererException e) {
