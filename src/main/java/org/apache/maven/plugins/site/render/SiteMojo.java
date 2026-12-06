@@ -154,7 +154,7 @@ public class SiteMojo extends AbstractSiteRenderingMojo {
         siteRenderer.copyResources(context, outputDirectory);
 
         getLog().info(buffer().a("Rendering content with ")
-                .strong(context.getSkin().getId() + " skin")
+                .strong(context.getSkinId() + " skin")
                 .build());
 
         // and finally render Doxia documents
