@@ -18,30 +18,26 @@
  */
 package org.apache.maven.plugins.site.render;
 
-import java.io.File;
 import java.io.IOException;
-import java.io.OutputStream;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
 import java.nio.file.Files;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 
 import org.apache.commons.lang3.StringUtils;
-import org.apache.maven.doxia.sink.Sink;
-import org.apache.maven.doxia.sink.SinkFactory;
 import org.apache.maven.doxia.siterenderer.DocumentRenderer;
 import org.apache.maven.doxia.siterenderer.DocumentRenderingContext;
 import org.apache.maven.doxia.siterenderer.RendererException;
 import org.apache.maven.doxia.siterenderer.SiteRenderer;
 import org.apache.maven.doxia.siterenderer.SiteRenderingContext;
+import org.apache.maven.doxia.siterenderer.sink.MultiPageSinkFactory;
+import org.apache.maven.doxia.siterenderer.sink.MultiPageSubSink;
 import org.apache.maven.doxia.siterenderer.sink.SiteRendererSink;
 import org.apache.maven.plugin.logging.Log;
 import org.apache.maven.reporting.MavenReport;
 import org.apache.maven.reporting.MavenReportException;
 import org.apache.maven.reporting.exec.MavenReportExecution;
-import org.codehaus.plexus.util.PathTool;
 
 import static org.apache.maven.shared.utils.logging.MessageUtils.buffer;
 
@@ -77,90 +73,6 @@ public class ReportDocumentRenderer implements DocumentRenderer {
         this.log = log;
     }
 
-    private static class MultiPageSubSink extends SiteRendererSink {
-        private File outputDirectory;
-
-        private String outputName;
-
-        MultiPageSubSink(File outputDirectory, String outputName, DocumentRenderingContext docRenderingContext) {
-            super(docRenderingContext);
-            this.outputName = outputName;
-            this.outputDirectory = outputDirectory;
-        }
-
-        public String getOutputName() {
-            return outputName;
-        }
-
-        public File getOutputDirectory() {
-            return outputDirectory;
-        }
-    }
-
-    private static class MultiPageSinkFactory implements SinkFactory {
-        /**
-         * The report that is (maybe) generating multiple pages
-         */
-        private MavenReport report;
-
-        /**
-         * The main DocumentRenderingContext, which is the base for the DocumentRenderingContext of subpages
-         */
-        private DocumentRenderingContext docRenderingContext;
-
-        /**
-         * List of sinks (subpages) associated to this report
-         */
-        private List<MultiPageSubSink> sinks = new ArrayList<>();
-
-        MultiPageSinkFactory(MavenReport report, DocumentRenderingContext docRenderingContext) {
-            this.report = report;
-            this.docRenderingContext = docRenderingContext;
-        }
-
-        @Override
-        public Sink createSink(File outputDirectory, String outputName) {
-            // Create a new document rendering context, similar to the main one, but with a different output name
-            String document = PathTool.getRelativeFilePath(
-                    report.getReportOutputDirectory().getPath(), new File(outputDirectory, outputName).getPath());
-            // Remove .html suffix since we know that we are in Site Renderer context
-            document = document.substring(0, document.lastIndexOf('.'));
-
-            DocumentRenderingContext subSinkContext = new DocumentRenderingContext(
-                    docRenderingContext.getBasedir(), document, docRenderingContext.getGenerator());
-
-            // Create a sink for this subpage, based on this new document rendering context
-            MultiPageSubSink sink = new MultiPageSubSink(outputDirectory, outputName, subSinkContext);
-
-            // Add it to the list of sinks associated to this report
-            sinks.add(sink);
-
-            return sink;
-        }
-
-        @Override
-        public Sink createSink(File outputDir, String outputName, String encoding) throws IOException {
-            throw new UnsupportedOperationException(
-                    "Only createSink(File, String) is supported by MultiPageSinkFactory. The encoding is always determined by the site rendering context.");
-        }
-
-        @Override
-        public Sink createSink(OutputStream out) throws IOException {
-            throw new UnsupportedOperationException(
-                    "Only createSink(File, String) is supported by MultiPageSinkFactory. OutputStream based sinks are not supported.");
-        }
-
-        @Override
-        public Sink createSink(OutputStream out, String encoding) throws IOException {
-            throw new UnsupportedOperationException(
-                    "Only createSink(File, String) is supported by MultiPageSinkFactory. OutputStream based sinks are not supported.");
-        }
-
-        public List<MultiPageSubSink> sinks() {
-            return sinks;
-        }
-    }
-
     @Override
     public void renderDocument(Writer writer, SiteRenderer siteRenderer, SiteRenderingContext siteRenderingContext)
             throws RendererException, IOException {
@@ -179,7 +91,8 @@ public class ReportDocumentRenderer implements DocumentRenderer {
         // main sink
         SiteRendererSink mainSink = new SiteRendererSink(docRenderingContext);
         // sink factory, for multipage reports that need sub-sinks
-        MultiPageSinkFactory multiPageSinkFactory = new MultiPageSinkFactory(report, docRenderingContext);
+        MultiPageSinkFactory multiPageSinkFactory =
+                new MultiPageSinkFactory(report.getReportOutputDirectory().toPath(), docRenderingContext);
 
         ClassLoader originalClassLoader = Thread.currentThread().getContextClassLoader();
         try {
@@ -218,7 +131,7 @@ public class ReportDocumentRenderer implements DocumentRenderer {
         siteRenderer.mergeDocumentIntoSite(writer, mainSink, siteRenderingContext);
 
         // render sub-sinks, eventually created by multipage reports
-        List<MultiPageSubSink> sinks = multiPageSinkFactory.sinks();
+        List<MultiPageSubSink> sinks = multiPageSinkFactory.getSinks();
 
         log.debug("Multipage report: " + sinks.size() + " subreports");
 
@@ -227,14 +140,11 @@ public class ReportDocumentRenderer implements DocumentRenderer {
             log.debug("  Rendering " + outputName);
 
             // Create directories if necessary
-            if (!mySink.getOutputDirectory().exists()) {
-                mySink.getOutputDirectory().mkdirs();
-            }
-
-            File outputFile = new File(mySink.getOutputDirectory(), outputName);
+            Files.createDirectories(mySink.getOutputDirectory());
 
             try (Writer out = new OutputStreamWriter(
-                    Files.newOutputStream(outputFile.toPath()), siteRenderingContext.getOutputEncoding())) {
+                    Files.newOutputStream(mySink.getOutputDirectory().resolve(outputName)),
+                    siteRenderingContext.getOutputEncoding())) {
                 siteRenderer.mergeDocumentIntoSite(out, mySink, siteRenderingContext);
             } finally {
                 mySink.close();
