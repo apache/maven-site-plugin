@@ -122,8 +122,9 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
      * </ul>
      * <p>
      * A pattern starts with the syntax, either <code>glob:</code> or <code>regex:</code>.
-     * A <code>glob:</code> pattern separates directories with <code>/</code> on every platform, while a
-     * <code>regex:</code> pattern sees the platform's own separator, <code>\</code> on Windows.
+     * Both syntaxes separate directories with <code>/</code> on every platform: a
+     * <code>glob:</code> pattern follows the platform's path matching, and a <code>regex:</code> pattern is matched
+     * against the absolute path with the platform's separator replaced by <code>/</code>.
      * The first matching <code>configuration</code> wins. Parsers without a matching <code>configuration</code>
      * keep the defaults of the Site Plugin (<code>emitComments</code> is <code>false</code> and
      * <code>emitAnchorsForIndexableEntries</code> is <code>true</code>). For a file with a matching

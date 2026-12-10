@@ -19,6 +19,7 @@
 package org.apache.maven.plugins.site.render;
 
 import java.io.Closeable;
+import java.io.File;
 import java.io.IOException;
 import java.nio.file.FileSystem;
 import java.nio.file.FileSystems;
@@ -30,6 +31,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Predicate;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 
 import org.apache.maven.doxia.parser.Parser;
@@ -65,16 +68,16 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
             this.parserId = parserId;
             // lazily populate all matchers
             matchers = patterns.stream()
-                    .map(p -> FileSystems.getDefault().getPathMatcher(p))
+                    .map(p -> createMatcher(p, File.separatorChar))
                     .collect(Collectors.toList());
         }
 
         private final String parserId;
 
         /**
-         * List of {@link PathMatcher}s for all of the patterns passed to the constructor
+         * List of matchers for all of the patterns passed to the constructor
          */
-        private List<PathMatcher> matchers;
+        private List<Predicate<Path>> matchers;
 
         /**
          * Returns {@code true} if this configuration is meant for the given parser and the given file path matches
@@ -98,8 +101,28 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
             if (matchers.isEmpty()) {
                 return true; // no patterns mean always match
             }
-            return matchers.stream().anyMatch(m -> m.matches(filePath));
+            return matchers.stream().anyMatch(m -> m.test(filePath));
         }
+    }
+
+    private static final String REGEX_SYNTAX = "regex:";
+
+    /**
+     * Creates a matcher for a pattern of the form {@code syntax:pattern}. A {@code regex:} pattern is matched against
+     * the path with {@code separator} replaced by {@code /}, so that the same regex works on every platform.
+     * All other syntaxes are handled by {@link FileSystem#getPathMatcher(String)}.
+     * @param pattern the pattern including its syntax prefix
+     * @param separator the file separator of the platform
+     * @return the matcher
+     */
+    static Predicate<Path> createMatcher(String pattern, char separator) {
+        if (pattern.startsWith(REGEX_SYNTAX)) {
+            Pattern regex = Pattern.compile(pattern.substring(REGEX_SYNTAX.length()));
+            return path ->
+                    regex.matcher(path.toString().replace(separator, '/')).matches();
+        }
+        PathMatcher matcher = FileSystems.getDefault().getPathMatcher(pattern);
+        return matcher::matches;
     }
 
     private final ClassRealm pluginClassRealm;
