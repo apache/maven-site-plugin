@@ -36,8 +36,13 @@ import org.codehaus.plexus.i18n.I18N;
  */
 public abstract class AbstractSiteMojo extends AbstractMojo {
     /**
-     * A comma separated list of locales to render. The first valid token will be the default Locale
-     * for this site.
+     * A comma separated list of locales to render, for example <code>default,fr</code>.
+     * The default locale is the root locale, written <code>default</code>: it is rendered into the root of the
+     * output directory, and every other locale into a subdirectory named after it. When several locales are
+     * listed, <code>default</code> must be among them, otherwise nothing is rendered at the root of the output
+     * directory. The order of the list has no effect on which locale is the default.
+     * The JVM system property <code>maven.doxiaSitetools.defaultLocale</code>, for example
+     * <code>-Dmaven.doxiaSitetools.defaultLocale=de</code>, selects the locale that <code>default</code> stands for.
      *
      * @since 2.3
      */
