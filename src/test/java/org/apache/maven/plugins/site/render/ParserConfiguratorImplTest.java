@@ -18,6 +18,7 @@
  */
 package org.apache.maven.plugins.site.render;
 
+import java.io.File;
 import java.io.Reader;
 import java.nio.file.Path;
 import java.nio.file.Paths;
@@ -26,6 +27,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import org.apache.maven.doxia.parser.AbstractParser;
 import org.apache.maven.doxia.parser.ParseException;
@@ -155,11 +157,32 @@ class ParserConfiguratorImplTest {
         try (ParserConfiguratorImpl configurator = createConfigurator(single(
                 "markdown",
                 configuration("<configuration><patterns><pattern>glob:**/nothing/*.md</pattern>"
-                        + "<pattern>regex:.*(/|\\\\)other(/|\\\\).*\\.md</pattern></patterns>"
+                        + "<pattern>regex:.*/other/.*\\.md</pattern></patterns>"
                         + "<emitComments>true</emitComments></configuration>")))) {
             assertTrue(configurator.configure("markdown", OTHER_FILE, new TestParser()));
             assertFalse(configurator.configure("markdown", MARKDOWN_FILE, new TestParser()));
         }
+    }
+
+    @Test
+    void regexPatternSeesSlashSeparatedPathForPlatformSeparator() {
+        Predicate<Path> matcher = ParserConfiguratorImpl.createMatcher("regex:.*/other/.*\\.md", '\\');
+        assertTrue(matcher.test(Paths.get("C:\\project\\src\\site\\markdown\\other\\index.md")));
+        assertFalse(matcher.test(Paths.get("C:\\project\\src\\site\\markdown\\index.md")));
+    }
+
+    @Test
+    void regexPatternMatchesWithDefaultFileSystemSeparator() {
+        Predicate<Path> matcher = ParserConfiguratorImpl.createMatcher("regex:.*/other/.*\\.md", File.separatorChar);
+        assertTrue(matcher.test(OTHER_FILE));
+        assertFalse(matcher.test(MARKDOWN_FILE));
+    }
+
+    @Test
+    void globPatternIsLeftToThePathMatcher() {
+        Predicate<Path> matcher = ParserConfiguratorImpl.createMatcher("glob:**/other/*.md", File.separatorChar);
+        assertTrue(matcher.test(OTHER_FILE));
+        assertFalse(matcher.test(MARKDOWN_FILE));
     }
 
     @Test
