@@ -153,7 +153,18 @@ public abstract class AbstractDeployMojo extends AbstractSiteMojo {
             return;
         }
 
-        deployTo(new Repository(getDeploySite().getId(), getDeploySite().getUrl()));
+        Site site = getDeploySite();
+
+        // MSITE-874: without the Wagon SCM provider nothing here can deploy to an scm URL;
+        // such sites are published by maven-scm-publish-plugin
+        if (skipScmUrlWithoutWagon() && isScmUrl(site.getUrl()) && !hasWagon("scm")) {
+            getLog().info("Skipping site deployment: the site URL '" + site.getUrl()
+                    + "' uses the scm protocol and no Wagon provider for it is available."
+                    + " Publish the site with the maven-scm-publish-plugin instead.");
+            return;
+        }
+
+        deployTo(new Repository(site.getId(), site.getUrl()));
     }
 
     /**
@@ -280,6 +291,25 @@ public abstract class AbstractDeployMojo extends AbstractSiteMojo {
                 getLog().error("Error disconnecting wagon - ignored", e);
             }
         }
+    }
+
+    /**
+     * Whether the goal skips, instead of failing, when the site URL uses the scm protocol and no Wagon provider
+     * handles it. Only <code>site:deploy</code> does: its URL is the project's site URL, which may be meant for
+     * the Maven SCM Publish Plugin.
+     *
+     * @return <code>false</code> unless overridden
+     */
+    protected boolean skipScmUrlWithoutWagon() {
+        return false;
+    }
+
+    /**
+     * @param protocol the protocol of a site URL
+     * @return whether a Wagon provider for the protocol is available to this plugin
+     */
+    boolean hasWagon(String protocol) {
+        return wagons != null && wagons.containsKey(protocol);
     }
 
     private Wagon getWagon(final Repository repository) throws MojoExecutionException {
