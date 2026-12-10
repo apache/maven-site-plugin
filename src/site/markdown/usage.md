@@ -65,7 +65,7 @@ To be able to deploy the site, you must first specify where the site will be dep
 
 The `<id>` element identifies the repository, so that you can attach credentials to it in your `settings.xml` file using the [`<servers>` element](/ref/current/maven-settings/settings.html#Servers) as you would for any other repository.
 
-The `<url>` gives the location to deploy to. In the example above we copy to the host `www.mycompany.com` using the path `/www/docs/project/` over the `scp` protocol. Only `file:` URLs work out of the box; `scp` and other protocols need a Wagon provider, see [Adding a Protocol to Deploy the Site](./examples/adding-deploy-protocol.html). How child modules inherit the site URL is described in [Inheritance of the Site Distribution Management](https://maven.apache.org/guides/mini/guide-multimodule-site.html#Inheritance_of_the_Site_Distribution_Management).
+The `<url>` gives the location to deploy to. In the example above we copy to the host `www.mycompany.com` using the path `/www/docs/project/` over the `scp` protocol. Only `file:` URLs work out of the box; `scp` and other protocols need a Wagon provider, see [Adding a Protocol to Deploy the Site](./examples/adding-deploy-protocol.html). For a URL that starts with `scm:`, `site:deploy` logs a message and skips the deployment unless the Wagon SCM provider is available to the plugin: publish such a site with the [Maven SCM Publish Plugin](/plugins/maven-scm-publish-plugin/). How child modules inherit the site URL is described in [Inheritance of the Site Distribution Management](https://maven.apache.org/guides/mini/guide-multimodule-site.html#Inheritance_of_the_Site_Distribution_Management).
 
 Now you can execute the [`site:deploy`](./deploy-mojo.html) goal from your project directory.
 

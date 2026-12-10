@@ -28,7 +28,7 @@ under the License.
 
 [`site:deploy`](../deploy-mojo.html) and [`site:stage-deploy`](../stage-deploy-mojo.html) copy the site with a [Wagon](/wagon/) provider chosen by the protocol of the site URL in `<distributionManagement>`. Out of the box, only `file:` URLs work: the plugin brings the file provider, and the HTTP provider that ships with Maven cannot copy a directory.
 
-A URL with any other protocol fails. For example, with an `scp:` URL:
+A URL with any other protocol fails, except that `site:deploy` skips an `scm:` URL with a message. For example, with an `scp:` URL:
 
 ```
 [ERROR] Failed to execute goal org.apache.maven.plugins:maven-site-plugin:${project.version}:deploy (default-cli) on project scratch-parent: Cannot find wagon which supports the requested protocol: scp -> [Help 1]

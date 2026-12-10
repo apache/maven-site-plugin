@@ -31,6 +31,11 @@ import org.apache.maven.plugins.annotations.Mojo;
  * then the archive is transfered to the remote host, next it is un-archived which is much faster
  * than making a file by file copy.
  * </p>
+ * <p>
+ * A site URL that uses the <code>scm</code> protocol is deployed only when the Wagon SCM provider is available to the
+ * plugin. Without it the goal logs a message and skips the deployment: publish such a site with the
+ * <a href="/plugins/maven-scm-publish-plugin/">Maven SCM Publish Plugin</a> instead.
+ * </p>
  *
  * @author <a href="mailto:michal@org.codehaus.org">Michal Maczka</a>
  *
@@ -40,6 +45,11 @@ import org.apache.maven.plugins.annotations.Mojo;
 public class SiteDeployMojo extends AbstractDeployMojo {
     @Override
     protected boolean isDeploy() {
+        return true;
+    }
+
+    @Override
+    protected boolean skipScmUrlWithoutWagon() {
         return true;
     }
 

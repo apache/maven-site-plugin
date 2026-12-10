@@ -18,13 +18,22 @@
  */
 package org.apache.maven.plugins.site.deploy;
 
+import java.lang.reflect.Field;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+
 import org.apache.maven.model.DistributionManagement;
 import org.apache.maven.model.Site;
 import org.apache.maven.plugin.MojoExecutionException;
+import org.apache.maven.plugin.logging.SystemStreamLog;
 import org.apache.maven.project.MavenProject;
 import org.junit.jupiter.api.Test;
 
+import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 /**
  * Tests for AbstractDeployMojo.
@@ -252,6 +261,65 @@ public class AbstractDeployMojoTest {
         assertEquals(parentProject, mojo.getTopLevelProject(nestedUrl));
     }
 
+    private static final String SCM_URL = "scm:git:https://github.com/example/example.git";
+
+    /**
+     * MSITE-874: without a Wagon for the scm protocol, site:deploy skips an scm site URL instead of failing.
+     */
+    @Test
+    public void testExecuteSkipsDeployWithScmSiteUrl() {
+        TestDeployMojo mojo = new TestDeployMojo(true, SCM_URL);
+        List<String> infos = captureInfo(mojo);
+
+        assertDoesNotThrow(mojo::execute);
+
+        assertTrue(
+                infos.stream().anyMatch(m -> m.contains(SCM_URL) && m.contains("maven-scm-publish-plugin")),
+                "The skip message names the URL and the scm publish plugin: " + infos);
+    }
+
+    /**
+     * A goal that does not opt in, such as site:stage-deploy, goes on to deploy and fails as before.
+     */
+    @Test
+    public void testExecuteDoesNotSkipScmSiteUrlUnlessGoalOptsIn() {
+        TestDeployMojo mojo = new TestDeployMojo(false, SCM_URL);
+        List<String> infos = captureInfo(mojo);
+
+        // the deployment starts and fails on the input directory this test does not set
+        assertThrows(NullPointerException.class, mojo::execute);
+
+        assertTrue(infos.stream().noneMatch(m -> m.contains("Skipping site deployment")), infos.toString());
+    }
+
+    /**
+     * With a Wagon registered for the scm protocol the deployment goes ahead as before.
+     */
+    @Test
+    public void testExecuteDeploysToScmSiteUrlWithScmWagon() throws Exception {
+        TestDeployMojo mojo = new TestDeployMojo(true, SCM_URL);
+        Field wagons = AbstractDeployMojo.class.getDeclaredField("wagons");
+        wagons.setAccessible(true);
+        wagons.set(mojo, Collections.singletonMap("scm", null));
+        List<String> infos = captureInfo(mojo);
+
+        // the deployment starts and fails on the input directory this test does not set
+        assertThrows(NullPointerException.class, mojo::execute);
+
+        assertTrue(infos.stream().noneMatch(m -> m.contains("Skipping site deployment")), infos.toString());
+    }
+
+    private static List<String> captureInfo(AbstractDeployMojo mojo) {
+        List<String> infos = new ArrayList<>();
+        mojo.setLog(new SystemStreamLog() {
+            @Override
+            public void info(CharSequence content) {
+                infos.add(content.toString());
+            }
+        });
+        return infos;
+    }
+
     private static Site getSite(MavenProject project) {
         return project.getDistributionManagement().getSite();
     }
@@ -277,9 +345,27 @@ public class AbstractDeployMojoTest {
      * Test implementation of AbstractDeployMojo for testing.
      */
     private static class TestDeployMojo extends AbstractDeployMojo {
+        private final boolean skipScmUrl;
+
+        private final String siteUrl;
+
+        TestDeployMojo() {
+            this(true, "test");
+        }
+
+        TestDeployMojo(boolean skipScmUrl, String siteUrl) {
+            this.skipScmUrl = skipScmUrl;
+            this.siteUrl = siteUrl;
+        }
+
         @Override
         protected boolean isDeploy() {
             return true;
+        }
+
+        @Override
+        protected boolean skipScmUrlWithoutWagon() {
+            return skipScmUrl;
         }
 
         @Override
@@ -291,7 +377,7 @@ public class AbstractDeployMojoTest {
         protected Site determineDeploySite() throws MojoExecutionException {
             Site site = new Site();
             site.setId("test");
-            site.setUrl("test");
+            site.setUrl(siteUrl);
             return site;
         }
     }
