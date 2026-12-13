@@ -19,9 +19,9 @@
 package org.apache.maven.plugins.site.stubs;
 
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.file.Files;
 import java.util.Properties;
 
 import org.apache.maven.model.DistributionManagement;
@@ -43,7 +43,7 @@ public class SiteMavenProjectStub extends MavenProjectStub {
         basedir = new File(super.getBasedir() + "/src/test/resources/unit/" + projectName);
 
         File pom = new File(getBasedir(), "pom.xml");
-        try (InputStream in = new FileInputStream(pom)) {
+        try (InputStream in = Files.newInputStream(pom.toPath())) {
             setModel(new MavenXpp3Reader().read(in));
             Site site = new Site();
             site.setId("localhost");
