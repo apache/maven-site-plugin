@@ -142,7 +142,7 @@ public class DoxiaHandler implements HttpHandler {
             SiteRenderingContext context)
             throws IOException, RendererException {
         logDocumentRenderer(path, locale, docRenderer);
-        String outputName = docRenderer.getOutputName();
+        String outputName = docRenderer.getOutputPath();
 
         if (docRenderer instanceof ReportDocumentRenderer
                 && ((ReportDocumentRenderer) docRenderer).isExternalReport()) {
@@ -185,7 +185,7 @@ public class DoxiaHandler implements HttpHandler {
             rendered.get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-            throw new IOException("Interrupted while rendering " + docRenderer.getOutputName(), e);
+            throw new IOException("Interrupted while rendering " + docRenderer.getOutputPath(), e);
         } catch (ExecutionException e) {
             Throwable cause = e.getCause();
             if (cause instanceof IOException) {
