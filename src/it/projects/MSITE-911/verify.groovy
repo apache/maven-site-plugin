@@ -23,3 +23,5 @@ new java.util.zip.ZipFile(archive).withCloseable { zip ->
     assert zip.getEntry('resources/css/shared.css')
     assert !zip.getEntry('site.xml')
 }
+
+return true
