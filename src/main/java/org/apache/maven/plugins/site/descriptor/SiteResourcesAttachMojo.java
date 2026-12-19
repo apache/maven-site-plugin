@@ -51,7 +51,7 @@ public class SiteResourcesAttachMojo extends AbstractMojo {
     private File siteDirectory;
 
     @Parameter(defaultValue = "${project.build.directory}", required = true)
-    private File outputDirectory;
+    private File archiveDirectory;
 
     private final MavenProjectHelper helper;
     private final ZipArchiver archiver;
@@ -68,9 +68,9 @@ public class SiteResourcesAttachMojo extends AbstractMojo {
         if (!resources.isDirectory()) {
             throw new MojoExecutionException("Missing site resources directory: " + resources);
         }
-        File archive = new File(outputDirectory, project.getBuild().getFinalName() + "-site-resources.zip");
+        File archive = new File(archiveDirectory, project.getBuild().getFinalName() + "-site-resources.zip");
         try {
-            Files.createDirectories(outputDirectory.toPath());
+            Files.createDirectories(archiveDirectory.toPath());
             archiver.setDestFile(archive);
             archiver.addFileSet(fileSet(resources).prefixed("resources/"));
             archiver.createArchive();
