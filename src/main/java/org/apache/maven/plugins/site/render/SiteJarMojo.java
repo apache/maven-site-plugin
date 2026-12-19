@@ -40,6 +40,8 @@ import org.codehaus.plexus.archiver.ArchiverException;
 import org.codehaus.plexus.archiver.jar.JarArchiver;
 import org.codehaus.plexus.archiver.jar.ManifestException;
 
+import static org.codehaus.plexus.archiver.util.DefaultFileSet.fileSet;
+
 /**
  * Bundles the site output into a JAR so that it can be deployed to a repository.
  *
@@ -191,7 +193,12 @@ public class SiteJarMojo extends SiteMojo {
         if (!siteDirectory.isDirectory()) {
             getLog().warn("JAR will be empty - no content was marked for inclusion!");
         } else {
-            archiver.getArchiver().addDirectory(siteDirectory, getArchiveIncludes(), getArchiveExcludes());
+            JarArchiver jar = archiver.getArchiver();
+            // the file set the deprecated addDirectory(File, String[], String[]) built
+            jar.addFileSet(fileSet(siteDirectory)
+                    .prefixed("")
+                    .includeExclude(getArchiveIncludes(), getArchiveExcludes())
+                    .includeEmptyDirs(jar.getIncludeEmptyDirs()));
         }
 
         archiver.createArchive(getSession(), getProject(), archive);

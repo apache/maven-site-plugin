@@ -508,7 +508,7 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
             DocumentRenderer docRenderer = new CategorySummaryDocumentRenderer(
                     subMojoExecution, docRenderingContext, title, desc1, desc2, i18n, categoryReports, getLog());
 
-            String filename = docRenderer.getOutputName();
+            String filename = docRenderer.getOutputPath();
             if (!documents.containsKey(filename)) {
                 documents.put(filename, docRenderer);
             } else {
@@ -531,7 +531,7 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
             DocumentRenderer docRenderer = new CategorySummaryDocumentRenderer(
                     subMojoExecution, docRenderingContext, title, desc1, desc2, i18n, categoryReports, getLog());
 
-            String filename = docRenderer.getOutputName();
+            String filename = docRenderer.getOutputPath();
             if (!documents.containsKey(filename)) {
                 documents.put(filename, docRenderer);
             } else {
@@ -550,7 +550,7 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
             DocumentRenderer docRenderer = new SitemapDocumentRenderer(
                     subMojoExecution, docRenderingContext, title, context.getSiteModel(), i18n, getLog());
 
-            String filename = docRenderer.getOutputName();
+            String filename = docRenderer.getOutputPath();
             if (!documents.containsKey(filename)) {
                 documents.put(filename, docRenderer);
             } else {
