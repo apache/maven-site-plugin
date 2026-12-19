@@ -216,6 +216,16 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
     private boolean saveProcessedContent;
 
     /**
+     * Exact breadcrumb hrefs to omit after descriptor inheritance and before menu derivation.
+     * For example, exclude <code>../index.html</code> to omit a parent link with that href.
+     * This applies to explicit links as well as automatically added ones.
+     *
+     * @since 3.23.0
+     */
+    @Parameter
+    private List<String> excludedBreadcrumbHrefs;
+
+    /**
      * Whether to add the menu and the menu items that contain the page being rendered to its breadcrumbs.
      * They are added after the breadcrumbs the site descriptor declares or inherits, and a link that is already
      * declared is not repeated. The page's own menu item is left out, because skins print the page title after
@@ -297,6 +307,9 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
     protected SiteRenderingContext createSiteRenderingContext(Locale locale)
             throws MojoExecutionException, IOException, MojoFailureException {
         SiteModel siteModel = prepareSiteModel(locale);
+        if (excludedBreadcrumbHrefs != null && siteModel.getBody() != null) {
+            siteModel.getBody().getBreadcrumbs().removeIf(item -> excludedBreadcrumbHrefs.contains(item.getHref()));
+        }
         Map<String, Object> templateProperties = new HashMap<>();
         templateProperties.put("project", project);
         templateProperties.put("inputEncoding", getInputEncoding());
