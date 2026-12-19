@@ -25,7 +25,6 @@ import java.nio.file.Path;
 import java.util.Locale;
 
 import org.apache.maven.doxia.tools.SiteTool;
-
 import org.apache.maven.model.Site;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
