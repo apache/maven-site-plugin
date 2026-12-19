@@ -21,3 +21,5 @@
 ['intro':'Shared Markdown', 'page':'Shared XDoc', 'legacy':'Existing Markdown'].each { page, marker ->
     assert new File(basedir, "target/site/${page}.html").text.contains(marker)
 }
+
+return true
