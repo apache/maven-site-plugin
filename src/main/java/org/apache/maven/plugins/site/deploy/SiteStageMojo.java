@@ -20,6 +20,7 @@ package org.apache.maven.plugins.site.deploy;
 
 import java.io.File;
 
+import org.apache.maven.model.DistributionManagement;
 import org.apache.maven.model.Site;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -30,7 +31,9 @@ import org.apache.maven.project.MavenProject;
 /**
  * Deploys the generated site to a local staging or mock directory based on the site URL
  * specified in the <code>&lt;distributionManagement&gt;</code> section of the
- * POM.
+ * POM. A single-project build without a site URL stages directly in the
+ * staging directory. Multi-project builds require site URLs to determine
+ * the relative directory of each module.
  * <p>It can be used to test that links between module sites in a multi-module
  * build work.
  * </p>
@@ -62,6 +65,19 @@ public class SiteStageMojo extends AbstractStagingMojo {
         }
 
         super.execute();
+    }
+
+    @Override
+    protected String getDeployModuleDirectory() throws MojoExecutionException {
+        DistributionManagement management = project.getDistributionManagement();
+        Site site = management == null ? null : management.getSite();
+        // Even a filtered reactor can have several modules sharing the same staging directory.
+        if ((site == null || site.getUrl() == null)
+                && topSiteURL == null
+                && mavenSession.getAllProjects().size() == 1) {
+            return "./";
+        }
+        return super.getDeployModuleDirectory();
     }
 
     @Override
