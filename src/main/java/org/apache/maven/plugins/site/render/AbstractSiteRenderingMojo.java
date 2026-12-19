@@ -216,6 +216,15 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
     private boolean saveProcessedContent;
 
     /**
+     * Read documents from <code>src/site/source</code> as well as the format directories.
+     * Doxia selects the parser by extension. Duplicate output paths fail the build.
+     *
+     * @since 3.23.0
+     */
+    @Parameter(property = "maven.site.sharedSourceDirectory", defaultValue = "false")
+    private boolean sharedSourceDirectory;
+
+    /**
      * Whether to add the menu and the menu items that contain the page being rendered to its breadcrumbs.
      * They are added after the breadcrumbs the site descriptor declares or inherits, and a link that is already
      * declared is not repeated. The page's own menu item is left out, because skins print the page title after
@@ -370,6 +379,7 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
             context.setModuleExcludes(moduleExcludes);
         }
 
+        context.setSharedSourceDirectory(sharedSourceDirectory);
         context.setDeriveBreadcrumbsFromMenu(deriveBreadcrumbsFromMenu);
 
         if (saveProcessedContent) {
