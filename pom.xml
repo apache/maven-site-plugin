@@ -204,7 +204,7 @@ under the License.
     <!-- for dependencies -->
     <doxiaVersion>2.2.0</doxiaVersion>
     <doxiaSitetoolsVersion>2.2.0</doxiaSitetoolsVersion>
-    <wagonVersion>3.5.3</wagonVersion>
+    <wagonVersion>3.6.0</wagonVersion>
     <slf4jVersion>1.7.36</slf4jVersion>
     <!-- for ITs -->
     <pmdPluginVersion>3.25.0</pmdPluginVersion>
