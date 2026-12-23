@@ -19,7 +19,12 @@
 package org.apache.maven.plugins.site.deploy;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 
+import org.apache.maven.doxia.tools.SiteTool;
 import org.apache.maven.model.Site;
 import org.apache.maven.plugin.MojoExecutionException;
 import org.apache.maven.plugins.annotations.Mojo;
@@ -53,6 +58,39 @@ public class SiteStageMojo extends AbstractStagingMojo {
      */
     @Parameter(property = "stagingDirectory")
     private File stagingDirectory;
+
+    /**
+     * Use NIO for local staging. Preserve direct relative links to files and directories within the site.
+     * Skip absolute, dangling, chained and escaping links with a warning. Requires symlink support.
+     *
+     * @since 3.23.0
+     */
+    @Parameter(property = "maven.site.localStaging", defaultValue = "false")
+    private boolean localStaging;
+
+    @Override
+    boolean stageLocally(File directory) throws MojoExecutionException {
+        if (!localStaging) {
+            return false;
+        }
+        if (!directory.isDirectory()) {
+            throw new MojoExecutionException("The site does not exist, please run site:site first");
+        }
+        String module = getDeployModuleDirectory();
+        Path base = determineStagingDirectory().toPath();
+        try {
+            Files.createDirectories(base);
+            for (Locale locale : getLocales()) {
+                boolean primary = locale.equals(SiteTool.DEFAULT_LOCALE);
+                Path source = primary ? directory.toPath() : directory.toPath().resolve(locale.toString());
+                String target = primary ? module : locale + "/" + module;
+                LocalSiteCopy.copy(source, base, target, message -> getLog().warn(message));
+            }
+        } catch (IOException | UnsupportedOperationException e) {
+            throw new MojoExecutionException("Cannot stage site in " + base, e);
+        }
+        return true;
+    }
 
     @Override
     public void execute() throws MojoExecutionException {
