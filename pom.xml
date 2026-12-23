@@ -213,6 +213,8 @@ under the License.
     <mavenReportingImplVersion>4.0.0</mavenReportingImplVersion>
     <fluidoSkinVersion>2.1.0</fluidoSkinVersion>
     <project.build.outputTimestamp>2026-05-20T15:10:39Z</project.build.outputTimestamp>
+    <!-- each IT forks its own Maven; override with -Dinvoker.parallelThreads=N -->
+    <invoker.parallelThreads>0.75C</invoker.parallelThreads>
   </properties>
 
   <dependencyManagement>
@@ -574,6 +576,7 @@ under the License.
                 <maven.compiler.target>${maven.compiler.target}</maven.compiler.target>
               </properties>
               <javaHome>${java.home}</javaHome>
+              <mavenOpts>-XX:TieredStopAtLevel=1 -XX:+UseSerialGC</mavenOpts>
             </configuration>
           </plugin>
           <plugin>
