@@ -46,6 +46,36 @@ By default, the resulting site will be in the `target/site/` directory.
 
 **Note:** For performance reasons, the Site Plugin compares the timestamps of generated files and corresponding source documents, and only regenerates documents that have changed since the last build. However, this only applies to documentation source documents (Markdown, APT, XDoc and so on). If you change anything in your `site.xml`, any relevant sections in your POM, any relevant properties or resource files, or the `-D` properties you pass on the command line, run `mvn clean site` to make sure all references and links are correct.
 
+### Sharing static resources
+
+Bind `site:attach-resources` to `package` in the producer with
+`<inherited>false</inherited>` on the execution. Install or deploy it before
+building the consumer. Only `src/site/resources` is archived. The goal fails
+if the directory is missing. In the consumer, configure this execution of
+the Maven Dependency Plugin with the producer's coordinates.
+
+```xml
+<execution>
+  <id>shared-site-resources</id>
+  <phase>pre-site</phase>
+  <goals><goal>unpack</goal></goals>
+  <configuration>
+    <artifactItems>
+      <artifactItem>
+        <groupId>org.example</groupId>
+        <artifactId>parent</artifactId>
+        <version>1.0</version>
+        <type>zip</type>
+        <classifier>site-resources</classifier>
+        <outputDirectory>${project.build.directory}/generated-site</outputDirectory>
+      </artifactItem>
+    </artifactItems>
+  </configuration>
+</execution>
+```
+
+Run `mvn site` to include the pre-site phase. A missing archive fails resolution.
+
 ## Deploying a Site
 
 To be able to deploy the site, you must first specify where the site will be deployed. This is set in the `<distributionManagement>` element of the POM as shown below.
