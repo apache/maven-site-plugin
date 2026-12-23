@@ -44,7 +44,7 @@ under the License.
     <site>
       <id>MSITE-705</id>
       <name>Test publish</name>
-      <url>file://@project.build.directory@/it/MSITE-705/deploy/MSITE-705/junk/</url>
+      <url>file://@project.build.directory@/it/MSITE-705-no-debug/target/deploy/junk/</url>
     </site>
   </distributionManagement>
 </project>
