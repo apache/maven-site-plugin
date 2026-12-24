@@ -105,7 +105,7 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
         }
     }
 
-    private static final String REGEX_SYNTAX = "regex:";
+    private static final String REGEX_SYNTAX_PREFIX = "regex:";
 
     /**
      * Creates a matcher for a pattern of the form {@code syntax:pattern}. A {@code regex:} pattern is matched against
@@ -116,8 +116,8 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
      * @return the matcher
      */
     static Predicate<Path> createMatcher(String pattern, char separator) {
-        if (pattern.startsWith(REGEX_SYNTAX)) {
-            Pattern regex = Pattern.compile(pattern.substring(REGEX_SYNTAX.length()));
+        if (pattern.startsWith(REGEX_SYNTAX_PREFIX)) {
+            Pattern regex = Pattern.compile(pattern.substring(REGEX_SYNTAX_PREFIX.length()));
             return path ->
                     regex.matcher(path.toString().replace(separator, '/')).matches();
         }
