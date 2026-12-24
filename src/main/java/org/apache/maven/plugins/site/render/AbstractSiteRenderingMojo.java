@@ -18,6 +18,8 @@
  */
 package org.apache.maven.plugins.site.render;
 
+import javax.inject.Inject;
+
 import java.io.File;
 import java.io.IOException;
 import java.nio.charset.Charset;
@@ -58,6 +60,7 @@ import org.apache.maven.reporting.MavenReportException;
 import org.apache.maven.reporting.exec.MavenReportExecution;
 import org.apache.maven.reporting.exec.MavenReportExecutor;
 import org.apache.maven.reporting.exec.MavenReportExecutorRequest;
+import org.codehaus.plexus.PlexusContainer;
 import org.codehaus.plexus.component.repository.exception.ComponentLookupException;
 import org.codehaus.plexus.configuration.PlexusConfiguration;
 
@@ -352,9 +355,12 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
         return reportingPlugins.toArray(new ReportPlugin[0]);
     }
 
+    /** Injected, because {@code MavenSession.getContainer()} returns {@code null} in Maven 4. */
+    @Inject
+    private PlexusContainer plexusContainer;
+
     protected ParserConfiguratorImpl createParserConfigurator() throws ComponentLookupException {
-        return new ParserConfiguratorImpl(
-                parserConfigurations, mavenSession.getContainer(), mojoExecution.getMojoDescriptor());
+        return new ParserConfiguratorImpl(parserConfigurations, plexusContainer, mojoExecution.getMojoDescriptor());
     }
 
     protected SiteRenderingContext createSiteRenderingContext(Locale locale, ParserConfigurator parserConfigurator)
