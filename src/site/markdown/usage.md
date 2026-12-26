@@ -112,6 +112,8 @@ mvn site:stage -DstagingDirectory=C:\fullsite
 
 **Note:** `stagingDirectory` cannot be dynamic, i.e. `stagingDirectory=${basedir}\fullsite`
 
+Symbolic links in the generated site are staged as copies of the files they point to, and a broken link fails the build. With `-Dmaven.site.preserveSymbolicLinks=true`, relative links within the site stay links, and links that cannot be kept are left out with a warning.
+
 To stage a site and deploy it, execute the [`site:stage-deploy`](./stage-deploy-mojo.html) goal from your project with the required parameters. The `site:stage-deploy` goal will use the value of `distributionManagement.site.id` as default id to lookup the server section in your `settings.xml`; unless this is not defined, then the String `stagingSite` will be used as id. So if you need to add your username or password separately for stage-deploy in `settings.xml`, you should use `<id>stagingSite</id>` for that `<server>` section. See the [Guide to Deployment and Security Settings](/guides/mini/guide-deployment-security-settings.html) for more information on this.
 
 By default, the site will be stage-deployed to `${distributionManagement.site.url}/staging/`. A different location can be chosen with the `stagingSiteURL` parameter as shown below:

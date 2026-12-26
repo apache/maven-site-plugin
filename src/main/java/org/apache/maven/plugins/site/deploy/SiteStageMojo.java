@@ -19,7 +19,12 @@
 package org.apache.maven.plugins.site.deploy;
 
 import java.io.File;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.Locale;
 
+import org.apache.maven.doxia.tools.SiteTool;
 import org.apache.maven.model.DistributionManagement;
 import org.apache.maven.model.Site;
 import org.apache.maven.plugin.MojoExecutionException;
@@ -56,6 +61,42 @@ public class SiteStageMojo extends AbstractStagingMojo {
      */
     @Parameter(property = "stagingDirectory")
     private File stagingDirectory;
+
+    /**
+     * Whether to keep the symbolic links in the generated site instead of staging a copy of what they point to.
+     * Only relative links that lead directly to a file or directory in the same site are kept. Links that are
+     * absolute, broken, lead to another link or out of the site are left out with a warning. A link from the
+     * directory of a locale to another part of the site is still staged as a copy. The file system must support
+     * symbolic links.
+     *
+     * @since 3.23.0
+     */
+    @Parameter(property = "maven.site.preserveSymbolicLinks", defaultValue = "false")
+    private boolean preserveSymbolicLinks;
+
+    @Override
+    boolean stageLocally(File directory) throws MojoExecutionException {
+        if (!preserveSymbolicLinks) {
+            return false;
+        }
+        if (!directory.isDirectory()) {
+            throw new MojoExecutionException("The site does not exist, please run site:site first");
+        }
+        String module = getDeployModuleDirectory();
+        Path base = determineStagingDirectory().toPath();
+        try {
+            Files.createDirectories(base);
+            for (Locale locale : getLocales()) {
+                boolean primary = locale.equals(SiteTool.DEFAULT_LOCALE);
+                Path source = primary ? directory.toPath() : directory.toPath().resolve(locale.toString());
+                String target = primary ? module : locale + "/" + module;
+                LocalSiteCopy.copy(directory.toPath(), source, base, target, message -> getLog().warn(message));
+            }
+        } catch (IOException | UnsupportedOperationException e) {
+            throw new MojoExecutionException("Cannot stage site in " + base, e);
+        }
+        return true;
+    }
 
     @Override
     public void execute() throws MojoExecutionException {
