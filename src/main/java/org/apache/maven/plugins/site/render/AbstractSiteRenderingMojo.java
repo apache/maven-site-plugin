@@ -128,20 +128,20 @@ public abstract class AbstractSiteRenderingMojo extends AbstractSiteDescriptorMo
      * Both syntaxes separate directories with <code>/</code> on every platform: a
      * <code>glob:</code> pattern follows the platform's path matching, and a <code>regex:</code> pattern is matched
      * against the absolute path with the platform's separator replaced by <code>/</code>.
-     * The first matching <code>configuration</code> wins. Parsers without a matching <code>configuration</code>
-     * keep the defaults of the Site Plugin (<code>emitComments</code> is <code>false</code> and
-     * <code>emitAnchorsForIndexableEntries</code> is <code>true</code>). For a file with a matching
-     * <code>configuration</code>, these two properties also fall back to the defaults of the Site Plugin when the
-     * <code>configuration</code> does not set them. Any other property that the <code>configuration</code> does not
-     * set keeps the value left by the previous file of the same parser id, because Doxia shares one parser instance
-     * between all files, so set it in every <code>configuration</code> of that parser.
+     * The first matching <code>configuration</code> wins. <code>emitComments</code> and
+     * <code>emitAnchorsForIndexableEntries</code> have the defaults of the Site Plugin (<code>false</code> and
+     * <code>true</code>) for every file whose <code>configuration</code> does not set them, and for every file without
+     * a matching <code>configuration</code>. Any other property keeps the value left by the previous file of the same
+     * parser id, even for a file without a matching <code>configuration</code>, because Doxia shares one parser
+     * instance between all files. To limit such a property to some files, add a last <code>configuration</code>
+     * without patterns that sets it back for all others.
      * </p>
      *
      * @since 3.23.0
      * @see java.nio.file.FileSystem#getPathMatcher(String) FileSystem.getPathMatcher(String) for the supported patterns
      */
     @Parameter
-    private Map<String, List<PlexusConfiguration>> parserConfigurations;
+    private PlexusConfiguration parserConfigurations;
 
     /**
      * Directory containing generated documentation in source format (Doxia supported markup).

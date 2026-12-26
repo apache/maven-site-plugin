@@ -23,10 +23,6 @@ import java.io.Reader;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
-import java.util.Collections;
-import java.util.LinkedHashMap;
-import java.util.List;
-import java.util.Map;
 import java.util.function.Predicate;
 
 import org.apache.maven.doxia.parser.AbstractParser;
@@ -104,15 +100,18 @@ class ParserConfiguratorImplTest {
                 org.codehaus.plexus.util.xml.Xpp3DomBuilder.build(new java.io.StringReader(xml)));
     }
 
-    private ParserConfiguratorImpl createConfigurator(Map<String, List<PlexusConfiguration>> configurations)
-            throws Exception {
+    private ParserConfiguratorImpl createConfigurator(PlexusConfiguration configurations) throws Exception {
         return new ParserConfiguratorImpl(configurations, container, mojoDescriptor);
     }
 
-    private static Map<String, List<PlexusConfiguration>> single(String parserId, PlexusConfiguration... configs) {
-        Map<String, List<PlexusConfiguration>> map = new LinkedHashMap<>();
-        map.put(parserId, Arrays.asList(configs));
-        return map;
+    private static PlexusConfiguration single(String parserId, PlexusConfiguration... configs) {
+        PlexusConfiguration parser = new XmlPlexusConfiguration(parserId);
+        for (PlexusConfiguration config : configs) {
+            parser.addChild(config);
+        }
+        PlexusConfiguration parserConfigurations = new XmlPlexusConfiguration("parserConfigurations");
+        parserConfigurations.addChild(parser);
+        return parserConfigurations;
     }
 
     @Test
@@ -231,7 +230,8 @@ class ParserConfiguratorImplTest {
         try (ParserConfiguratorImpl configurator = createConfigurator(null)) {
             assertFalse(configurator.configure("markdown", MARKDOWN_FILE, new TestParser()));
         }
-        try (ParserConfiguratorImpl configurator = createConfigurator(Collections.emptyMap())) {
+        try (ParserConfiguratorImpl configurator =
+                createConfigurator(new XmlPlexusConfiguration("parserConfigurations"))) {
             assertFalse(configurator.configure("markdown", MARKDOWN_FILE, new TestParser()));
         }
     }
@@ -240,7 +240,9 @@ class ParserConfiguratorImplTest {
     void invalidPatternSyntaxIsRejectedEarly() throws Exception {
         PlexusConfiguration configuration =
                 configuration("<configuration><patterns><pattern>**/*.md</pattern></patterns></configuration>");
-        assertThrows(IllegalArgumentException.class, () -> createConfigurator(single("markdown", configuration)));
+        IllegalArgumentException e = assertThrows(
+                IllegalArgumentException.class, () -> createConfigurator(single("markdown", configuration)));
+        assertTrue(e.getMessage().contains("**/*.md"), e.getMessage());
     }
 
     @Test

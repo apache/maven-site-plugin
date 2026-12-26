@@ -66,7 +66,6 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
 
         ParserConfigurationKey(String parserId, Collection<String> patterns) {
             this.parserId = parserId;
-            // lazily populate all matchers
             matchers = patterns.stream()
                     .map(p -> createMatcher(p, File.separatorChar))
                     .collect(Collectors.toList());
@@ -121,6 +120,10 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
             return path ->
                     regex.matcher(path.toString().replace(separator, '/')).matches();
         }
+        if (pattern.indexOf(':') <= 0) {
+            throw new IllegalArgumentException(
+                    "Pattern '" + pattern + "' lacks the syntax, for example 'glob:" + pattern + "'");
+        }
         PathMatcher matcher = FileSystems.getDefault().getPathMatcher(pattern);
         return matcher::matches;
     }
@@ -132,19 +135,24 @@ public class ParserConfiguratorImpl implements ParserConfigurator, Closeable {
     /** The configurations in declaration order; the first matching one wins. */
     private final List<Map.Entry<ParserConfigurationKey, PlexusConfiguration>> parserConfigurations;
 
+    /**
+     * @param parserConfigurations one child per parser id, which holds the configurations of that parser; may be
+     *            {@code null}. The raw configuration, because Sisu before 0.9 (Maven before 3.9.6) converts a map of
+     *            lists to a map of {@code null} values.
+     * @param plexusContainer the container to look up the {@link ComponentConfigurator} in
+     * @param mojoDescriptor the descriptor of the mojo that renders the site
+     * @throws ComponentLookupException if there is no matching {@link ComponentConfigurator}
+     */
     public ParserConfiguratorImpl(
-            Map<String, List<PlexusConfiguration>> parserConfigurations,
-            PlexusContainer plexusContainer,
-            MojoDescriptor mojoDescriptor)
+            PlexusConfiguration parserConfigurations, PlexusContainer plexusContainer, MojoDescriptor mojoDescriptor)
             throws ComponentLookupException {
         this.parserConfigurations = new ArrayList<>();
         if (parserConfigurations != null) {
-            for (Map.Entry<String, List<PlexusConfiguration>> parserConfigurationPerId :
-                    parserConfigurations.entrySet()) {
-                String parserId = parserConfigurationPerId.getKey();
-                for (PlexusConfiguration configuration : parserConfigurationPerId.getValue()) {
+            for (PlexusConfiguration parserConfigurationPerId : parserConfigurations.getChildren()) {
+                String parserId = parserConfigurationPerId.getName();
+                for (PlexusConfiguration configuration : parserConfigurationPerId.getChildren()) {
                     ParserConfigurationKey key =
-                            new ParserConfigurationKey(parserId, configuration.getChild("patterns"));
+                            new ParserConfigurationKey(parserId, configuration.getChild("patterns", false));
                     try {
                         // the patterns are no parser property
                         this.parserConfigurations.add(new AbstractMap.SimpleImmutableEntry<>(
