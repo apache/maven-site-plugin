@@ -563,8 +563,8 @@ under the License.
                 other versions and resolve those as before.
               -->
               <extraArtifacts>
-                <extraArtifact>org.apache.maven.plugins:maven-surefire-plugin:3.5.4</extraArtifact>
-                <extraArtifact>org.apache.maven.plugins:maven-jar-plugin:3.5.0</extraArtifact>
+                <extraArtifact>org.apache.maven.plugins:maven-surefire-plugin:3.7.0</extraArtifact>
+                <extraArtifact>org.apache.maven.plugins:maven-jar-plugin:3.5.1</extraArtifact>
                 <extraArtifact>org.apache.maven.plugins:maven-project-info-reports-plugin:3.9.0</extraArtifact>
               </extraArtifacts>
               <goals>
