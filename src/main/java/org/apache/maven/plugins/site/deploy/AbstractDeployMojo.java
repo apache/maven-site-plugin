@@ -153,6 +153,10 @@ public abstract class AbstractDeployMojo extends AbstractSiteMojo {
             return;
         }
 
+        if (stageLocally(inputDirectory)) {
+            return;
+        }
+
         Site site = getDeploySite();
 
         // MSITE-874: without the Wagon SCM provider nothing here can deploy to an scm URL;
@@ -188,6 +192,10 @@ public abstract class AbstractDeployMojo extends AbstractSiteMojo {
      * @return <code>true</code> if the mojo is for deploy and not staging (local or deploy)
      */
     protected abstract boolean isDeploy();
+
+    boolean stageLocally(File directory) throws MojoExecutionException {
+        return false;
+    }
 
     /**
      * Get the top distribution management site url, used for module relative path calculations.
