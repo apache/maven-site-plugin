@@ -31,6 +31,7 @@ import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
@@ -146,21 +147,32 @@ public class DoxiaHandler implements HttpHandler {
 
         if (docRenderer instanceof ReportDocumentRenderer
                 && ((ReportDocumentRenderer) docRenderer).isExternalReport()) {
-            Path externalReportFile = outputDirectory.resolve(outputName).normalize();
-            if (!externalReportFile.startsWith(outputDirectory) || !Files.isRegularFile(externalReportFile)) {
+            // an external report writes its own files, below the directory of its locale
+            Path localeDirectory = locale.equals(SiteTool.DEFAULT_LOCALE.toString())
+                    ? outputDirectory
+                    : outputDirectory.resolve(locale);
+            Path externalReportFile = localeDirectory.resolve(outputName).normalize();
+            byte[] content = render(docRenderer, () -> {
+                docRenderer.renderDocument(new StringWriter(), siteRenderer, context);
+                // read here, because the next request for this report writes the file again
+                return externalReportFile.startsWith(outputDirectory) && Files.isRegularFile(externalReportFile)
+                        ? Files.readAllBytes(externalReportFile)
+                        : null;
+            });
+            if (content == null) {
                 sendError(exchange, 404, "External report not found: " + outputName);
                 return;
             }
-            byte[] content = Files.readAllBytes(externalReportFile);
             send(exchange, 200, getMimeType(outputName, null), content);
             return;
         }
 
-        Writer writer = new StringWriter();
-        render(writer, docRenderer, context);
-
         String encoding = context.getOutputEncoding();
-        byte[] content = writer.toString().getBytes(Charset.forName(encoding));
+        byte[] content = render(docRenderer, () -> {
+            Writer writer = new StringWriter();
+            docRenderer.renderDocument(writer, siteRenderer, context);
+            return writer.toString().getBytes(Charset.forName(encoding));
+        });
         send(exchange, 200, getMimeType(outputName, encoding), content);
     }
 
@@ -169,20 +181,19 @@ public class DoxiaHandler implements HttpHandler {
      * dependencies, such as parsers, are instantiated while a document is rendered, and some of them inject
      * objects of Maven's mojo execution scope, which is bound to the Mojo thread (MSITE-849).
      */
-    private void render(Writer writer, DocumentRenderer docRenderer, SiteRenderingContext context)
+    private byte[] render(DocumentRenderer docRenderer, Callable<byte[]> renderer)
             throws IOException, RendererException {
-        CompletableFuture<Void> rendered = new CompletableFuture<>();
+        CompletableFuture<byte[]> rendered = new CompletableFuture<>();
         renderExecutor.execute(() -> {
             try {
-                docRenderer.renderDocument(writer, siteRenderer, context);
-                rendered.complete(null);
+                rendered.complete(renderer.call());
             } catch (Throwable e) {
                 rendered.completeExceptionally(e);
             }
         });
 
         try {
-            rendered.get();
+            return rendered.get();
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             throw new IOException("Interrupted while rendering " + docRenderer.getOutputPath(), e);
